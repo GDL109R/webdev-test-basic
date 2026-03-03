@@ -1,0 +1,52 @@
+name: webdev-test
+
+services:
+  # Apache/PHP Service
+  web:
+    build: .                  # Builds using the Dockerfile in the current directory
+    ports:
+      - "8080:80"             # Maps localhost:8080 to container port 80
+    depends_on:
+      - db
+    restart: always
+    environment:
+      DB_SERVER: db
+      DB_USERNAME: user
+      DB_PASSWORD: userpassword
+      DB_NAME: exampledb
+    volumes:
+      - ./web:/var/www/html
+
+  # MySQL Service
+  db:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword  # CHANGE THIS for production
+      MYSQL_DATABASE: exampledb
+      MYSQL_USER: user
+      MYSQL_PASSWORD: userpassword
+    volumes:
+      # Persistent storage for the database data
+      - db_data:/var/lib/mysql
+      
+      # AUTOMATIC INIT: Maps your local init script to the specialized entrypoint folder
+      # Any .sql, .sh, or .sql.gz file here runs automatically on first startup
+      - ./mysql/init-mysql.sql:/docker-entrypoint-initdb.d/init-mysql.sql:ro
+    ports:
+      - "3306:3306"
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      MYSQL_ROOT_PASSWORD: rootpassword
+    depends_on:
+      - db
+    restart: always
+
+volumes:
+  db_data:
